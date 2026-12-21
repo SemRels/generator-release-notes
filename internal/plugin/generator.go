@@ -80,6 +80,12 @@ type Contributor struct {
 }
 
 type GenerateOptions struct {
+	// SkipMergeCommits drops automatic merge commits ("Merge branch ...",
+	// "Merge pull request ...") from the output. Enabled by default.
+	SkipMergeCommits bool
+	// ConventionalOnly keeps only commits with a Conventional Commits header or
+	// a breaking change. Disabled by default.
+	ConventionalOnly    bool
 	Signature           bool
 	AIDisclosure        bool
 	AIDisclosureBadge   string
@@ -114,6 +120,7 @@ func New() *Generator {
 
 func DefaultGenerateOptions() GenerateOptions {
 	return GenerateOptions{
+		SkipMergeCommits:    true,
 		Signature:           false,
 		AIDisclosure:        false,
 		AIDisclosureBadge:   "🤖",
@@ -129,6 +136,7 @@ func (g *Generator) Generate(ctx ReleaseContext, options ...GenerateOptions) str
 	if len(options) > 0 {
 		generateOptions = options[0]
 	}
+	ctx.Commits = filterCommits(ctx.Commits, generateOptions)
 
 	sections := map[string][]string{}
 	rendered := 0
