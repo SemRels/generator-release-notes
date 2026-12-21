@@ -31,6 +31,8 @@ func run(stdout, stderr io.Writer, getenv func(string) string) int {
 
 	options := plugin.DefaultGenerateOptions()
 	options.Signature = envBool(getenv, "SEMREL_PLUGIN_SIGNATURE", false)
+	options.SkipMergeCommits = envBool(getenv, "SEMREL_PLUGIN_SKIP_MERGE_COMMITS", true)
+	options.ConventionalOnly = envBool(getenv, "SEMREL_PLUGIN_CONVENTIONAL_ONLY", false)
 	options.AIDisclosure = envBool(getenv, "SEMREL_PLUGIN_AI_DISCLOSURE", false)
 	options.AIDisclosureSection = envBool(getenv, "SEMREL_PLUGIN_AI_DISCLOSURE_SECTION", false)
 	if badge := strings.TrimSpace(getenv("SEMREL_PLUGIN_AI_DISCLOSURE_BADGE")); badge != "" {

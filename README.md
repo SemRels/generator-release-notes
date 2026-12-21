@@ -76,6 +76,8 @@ instead of using `args`.
 | `max_commits` | `SEMREL_PLUGIN_MAX_COMMITS` | Optional | Maximum number of commits to include. | 50 |
 | `include_body` | `SEMREL_PLUGIN_INCLUDE_BODY` | Optional | Include full commit bodies in the generated notes. | false |
 | `signature` | `SEMREL_PLUGIN_SIGNATURE` | Optional | Append an opt-in footer line linking to `semrel.io` after the generated release notes output. | `false` |
+| `skip_merge_commits` | `SEMREL_PLUGIN_SKIP_MERGE_COMMITS` | Optional | Leave automatic merge commits (`Merge branch …`, `Merge pull request …`, `Merge remote-tracking branch …`) out of the output. | `true` |
+| `conventional_only` | `SEMREL_PLUGIN_CONVENTIONAL_ONLY` | Optional | List only commits with a Conventional Commits header or a breaking change; everything else is left out instead of landing in Other Changes. | `false` |
 | `ai_disclosure` | `SEMREL_PLUGIN_AI_DISCLOSURE` | Optional | Detect AI co-author trailers and append a badge to each AI-assisted commit line. | `false` |
 | `ai_disclosure_badge` | `SEMREL_PLUGIN_AI_DISCLOSURE_BADGE` | Optional | Badge appended to AI-assisted lines. | `🤖` |
 | `ai_disclosure_section` | `SEMREL_PLUGIN_AI_DISCLOSURE_SECTION` | Optional | Append a collapsible "🤖 AI-Assisted Contributions" section (requires `SEMREL_PLUGIN_AI_DISCLOSURE=true`). | `false` |
