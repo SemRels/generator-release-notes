@@ -13,12 +13,25 @@ import (
 	"strings"
 
 	plugin "github.com/SemRels/generator-release-notes/internal/plugin"
+	"github.com/SemRels/semrel-api/sdk"
 )
 
-const pluginSchemaVersion = 1
+const (
+	pluginName          = "generator-release-notes"
+	pluginSchemaVersion = 1
+)
+
+// version is set at build time via -ldflags "-X main.version=...".
+var version = "dev"
 
 func main() {
-	os.Exit(run(os.Stdout, os.Stderr, os.Getenv))
+	sdk.Serve(sdk.Plugin{
+		Name:           pluginName,
+		Version:        version,
+		SchemaVersion:  pluginSchemaVersion,
+		SupportsDryRun: true,
+		Generator:      newGeneratorServer(os.Stderr),
+	})
 }
 
 func run(stdout, stderr io.Writer, getenv func(string) string) int {
