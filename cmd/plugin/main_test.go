@@ -175,3 +175,78 @@ func TestRunDryRunWritesReleaseNotesAndLogsStderr(t *testing.T) {
 	require.Contains(t, stdout.String(), "## What's Changed")
 	require.Contains(t, stdout.String(), "### Features")
 }
+
+func TestRunNewContributors(t *testing.T) {
+	t.Parallel()
+
+	const contextContributors = `[{"name":"Alice","email":"alice@example.com","commits":2,"firstContribution":true},` +
+		`{"name":"Bob","commits":5,"firstContribution":false},{"name":"  ","firstContribution":true},{"name":"Carol","firstContribution":true}]`
+
+	tests := []struct {
+		name         string
+		env          map[string]string
+		wantContains []string
+		wantMissing  []string
+		wantStderr   string
+	}{
+		{
+			name:         "derived from release context",
+			env:          map[string]string{"SEMREL_CONTRIBUTORS": contextContributors},
+			wantContains: []string{"### New Contributors", "Alice made their first contribution", "Carol made their first contribution"},
+			wantMissing:  []string{"Bob"},
+		},
+		{
+			name: "explicit contributors_json takes precedence",
+			env: map[string]string{
+				"SEMREL_CONTRIBUTORS":             contextContributors,
+				"SEMREL_PLUGIN_CONTRIBUTORS_JSON": `[{"name":"Dave","login":"dave"}]`,
+			},
+			wantContains: []string{"### New Contributors", "@dave"},
+			wantMissing:  []string{"Alice", "Carol"},
+		},
+		{
+			name:        "invalid release context JSON is logged and skipped",
+			env:         map[string]string{"SEMREL_CONTRIBUTORS": `[`},
+			wantMissing: []string{"### New Contributors"},
+			wantStderr:  "invalid SEMREL_CONTRIBUTORS JSON",
+		},
+		{
+			name:        "no first-time contributors",
+			env:         map[string]string{"SEMREL_CONTRIBUTORS": `[{"name":"Bob","firstContribution":false}]`},
+			wantMissing: []string{"### New Contributors"},
+		},
+		{
+			name: "toggle disabled",
+			env: map[string]string{
+				"SEMREL_CONTRIBUTORS":            contextContributors,
+				"SEMREL_PLUGIN_NEW_CONTRIBUTORS": "false",
+			},
+			wantMissing: []string{"### New Contributors", "Alice"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			env := map[string]string{"SEMREL_VERSION": "1.3.0", "SEMREL_COMMITS": `["feat: add search"]`}
+			for k, v := range tt.env {
+				env[k] = v
+			}
+
+			var stdout, stderr bytes.Buffer
+			code := run(&stdout, &stderr, func(key string) string { return env[key] })
+
+			require.Equal(t, 0, code)
+			for _, want := range tt.wantContains {
+				require.Contains(t, stdout.String(), want)
+			}
+			for _, missing := range tt.wantMissing {
+				require.NotContains(t, stdout.String(), missing)
+			}
+			if tt.wantStderr != "" {
+				require.Contains(t, stderr.String(), tt.wantStderr)
+			}
+		})
+	}
+}

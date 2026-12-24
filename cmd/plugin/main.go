@@ -13,12 +13,25 @@ import (
 	"strings"
 
 	plugin "github.com/SemRels/generator-release-notes/internal/plugin"
+	"github.com/SemRels/semrel-api/sdk"
 )
 
-const pluginSchemaVersion = 1
+const (
+	pluginName          = "generator-release-notes"
+	pluginSchemaVersion = 1
+)
+
+// version is set at build time via -ldflags "-X main.version=...".
+var version = "dev"
 
 func main() {
-	os.Exit(run(os.Stdout, os.Stderr, os.Getenv))
+	sdk.Serve(sdk.Plugin{
+		Name:           pluginName,
+		Version:        version,
+		SchemaVersion:  pluginSchemaVersion,
+		SupportsDryRun: true,
+		Generator:      newGeneratorServer(os.Stderr),
+	})
 }
 
 func run(stdout, stderr io.Writer, getenv func(string) string) int {
@@ -43,13 +56,8 @@ func run(stdout, stderr io.Writer, getenv func(string) string) int {
 	if mv := strings.TrimSpace(getenv("SEMREL_PLUGIN_MVP_METRIC")); mv != "" {
 		options.MVPMetric = mv
 	}
-	if raw := strings.TrimSpace(getenv("SEMREL_PLUGIN_CONTRIBUTORS_JSON")); raw != "" {
-		var contributors []plugin.Contributor
-		if err := json.Unmarshal([]byte(raw), &contributors); err != nil {
-			_, _ = fmt.Fprintln(stderr, "generator-release-notes: invalid SEMREL_PLUGIN_CONTRIBUTORS_JSON:", err)
-		} else {
-			options.Contributors = contributors
-		}
+	if options.NewContributors {
+		options.Contributors = contributorsFromEnv(stderr, getenv)
 	}
 
 	if raw := strings.TrimSpace(getenv("SEMREL_PLUGIN_SECTIONS_JSON")); raw != "" {
@@ -71,6 +79,46 @@ func run(stdout, stderr io.Writer, getenv func(string) string) int {
 	}
 
 	return 0
+}
+
+// contextContributor is the JSON shape of a SEMREL_CONTRIBUTORS entry as
+// produced by sdk.Getenv from the gRPC ReleaseContext.
+type contextContributor struct {
+	Name              string `json:"name"`
+	FirstContribution bool   `json:"firstContribution"`
+}
+
+// contributorsFromEnv returns the first-time contributors of the release. An
+// explicit SEMREL_PLUGIN_CONTRIBUTORS_JSON takes precedence; otherwise they are
+// derived from SEMREL_CONTRIBUTORS (the release context). Invalid JSON is
+// logged to stderr and yields no contributors.
+func contributorsFromEnv(stderr io.Writer, getenv func(string) string) []plugin.Contributor {
+	if raw := strings.TrimSpace(getenv("SEMREL_PLUGIN_CONTRIBUTORS_JSON")); raw != "" {
+		var contributors []plugin.Contributor
+		if err := json.Unmarshal([]byte(raw), &contributors); err != nil {
+			_, _ = fmt.Fprintln(stderr, "generator-release-notes: invalid SEMREL_PLUGIN_CONTRIBUTORS_JSON:", err)
+			return nil
+		}
+		return contributors
+	}
+
+	raw := strings.TrimSpace(getenv("SEMREL_CONTRIBUTORS"))
+	if raw == "" {
+		return nil
+	}
+	var all []contextContributor
+	if err := json.Unmarshal([]byte(raw), &all); err != nil {
+		_, _ = fmt.Fprintln(stderr, "generator-release-notes: invalid SEMREL_CONTRIBUTORS JSON:", err)
+		return nil
+	}
+	var contributors []plugin.Contributor
+	for _, c := range all {
+		name := strings.TrimSpace(c.Name)
+		if c.FirstContribution && name != "" {
+			contributors = append(contributors, plugin.Contributor{Name: name})
+		}
+	}
+	return contributors
 }
 
 func releaseContextFromEnv(getenv func(string) string) (plugin.ReleaseContext, error) {
