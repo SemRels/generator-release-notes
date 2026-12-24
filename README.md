@@ -80,8 +80,8 @@ secret); an entry under `args` takes precedence over the environment variable.
 | `ai_disclosure` | `SEMREL_PLUGIN_AI_DISCLOSURE` | Optional | Detect AI co-author trailers and append a badge to each AI-assisted commit line. | `false` |
 | `ai_disclosure_badge` | `SEMREL_PLUGIN_AI_DISCLOSURE_BADGE` | Optional | Badge appended to AI-assisted lines. | `🤖` |
 | `ai_disclosure_section` | `SEMREL_PLUGIN_AI_DISCLOSURE_SECTION` | Optional | Append a collapsible "🤖 AI-Assisted Contributions" section (requires `SEMREL_PLUGIN_AI_DISCLOSURE=true`). | `false` |
-| `new_contributors` | `SEMREL_PLUGIN_NEW_CONTRIBUTORS` | Optional | Render a "New Contributors" section listing first-time contributors for this release (requires contributor data via `SEMREL_PLUGIN_CONTRIBUTORS_JSON`). | `true` |
-| `contributors_json` | `SEMREL_PLUGIN_CONTRIBUTORS_JSON` | Optional | JSON array of first-time contributors for this release, e.g. `[{"name":"Alice","login":"alice","pr":42}]`. Can be populated from the contributors semrel core reports (filter to `firstContribution:true`). | — |
+| `new_contributors` | `SEMREL_PLUGIN_NEW_CONTRIBUTORS` | Optional | Render a "New Contributors" section listing first-time contributors for this release (contributors come from `contributors_json` or, when that is empty, from the release context `contributors`). | `true` |
+| `contributors_json` | `SEMREL_PLUGIN_CONTRIBUTORS_JSON` | Optional | JSON array of first-time contributors for this release, e.g. `[{"name":"Alice","login":"alice","pr":42}]`. Takes precedence over the release context. When empty, first-time contributors are derived from the release context `contributors` (entries with `firstContribution: true` and a non-empty name). | — |
 | `mvp` | `SEMREL_PLUGIN_MVP` | Optional | Render a "🏆 MVP" section highlighting the top contributor for this release (requires `SEMREL_PLUGIN_NEW_CONTRIBUTORS=true` and non-empty contributors). | `false` |
 | `mvp_metric` | `SEMREL_PLUGIN_MVP_METRIC` | Optional | MVP ranking metric: `commits` (default, PR-reference count) or `impact` (weights breaking changes/features more heavily). | `commits` |
 
@@ -97,6 +97,7 @@ The plugin reads these fields of the release context semrel sends with the
 | `branch` | Git branch associated with the current release run. |
 | `repo_url` | Repository URL used to render contributor links and MVP mentions. |
 | `commits` | Commits of the release. |
+| `contributors` | Release contributors; entries with `firstContribution: true` feed the "New Contributors" section unless `contributors_json` is set. Invalid data is logged to standard error and the section is skipped. |
 | `dry_run` | Logs what would be generated to standard error. |
 
 ## Example behavior
